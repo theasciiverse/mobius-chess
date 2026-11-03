@@ -140,6 +140,36 @@ impl Move {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Status {
+    Playing,
+    /// checkmate, won by this side
+    Mate(Colour),
+    Stalemate,
+    FiftyMoves,
+    Repetition,
+    /// neither side has enough to mate
+    Bare,
+}
+
+impl Status {
+    pub fn over(self) -> bool {
+        self != Status::Playing
+    }
+
+    pub fn describe(self) -> &'static str {
+        match self {
+            Status::Playing => "",
+            Status::Mate(Colour::White) => "Checkmate: White wins",
+            Status::Mate(Colour::Black) => "Checkmate: Black wins",
+            Status::Stalemate => "Stalemate: a draw",
+            Status::FiftyMoves => "Fifty moves without a capture or a pawn move: a draw",
+            Status::Repetition => "The same position three times: a draw",
+            Status::Bare => "Neither side can mate: a draw",
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Eq, Debug, Hash)]
 pub struct Board {
     pub squares: [Option<Piece>; 64],
@@ -418,6 +448,44 @@ impl Board {
             .collect()
     }
 
+    /// A number standing for the position (pieces, who is to move, en
+    /// passant), for spotting repetitions.
+    pub fn key(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        for s in &self.squares {
+            s.map(|p| (p.kind, p.colour, p.dir)).hash(&mut h);
+        }
+        self.turn.hash(&mut h);
+        self.en_passant.hash(&mut h);
+        h.finish()
+    }
+
+    /// Neither side can mate: bare kings, or a king and one knight or
+    /// bishop against a bare king.
+    pub fn bare(&self) -> bool {
+        let others: Vec<Kind> = self.squares.iter().flatten().filter(|p| p.kind != Kind::King).map(|p| p.kind).collect();
+        others.is_empty() || (others.len() == 1 && matches!(others[0], Kind::Knight | Kind::Bishop))
+    }
+
+    /// How the game stands, given the keys of every earlier position.
+    pub fn status(&self, earlier: &[u64]) -> Status {
+        if self.legal_moves().is_empty() {
+            return if self.in_check(self.turn) { Status::Mate(self.turn.other()) } else { Status::Stalemate };
+        }
+        if self.quiet >= 100 {
+            return Status::FiftyMoves;
+        }
+        let k = self.key();
+        if earlier.iter().filter(|&&e| e == k).count() >= 2 {
+            return Status::Repetition;
+        }
+        if self.bare() {
+            return Status::Bare;
+        }
+        Status::Playing
+    }
+
     /// Short algebraic-style notation: Nf3, Bxh5, e4, exd5, O-O, e8=Q.
     pub fn notation(&self, m: Move) -> String {
         let p = self.at(m.from).unwrap();
@@ -562,6 +630,38 @@ mod tests {
         }
         // White has 20-odd first moves, as in ordinary chess
         assert!(b.legal_moves().len() >= 18, "{}", b.legal_moves().len());
+    }
+
+    #[test]
+    fn mate_across_the_join() {
+        // rank 1 runs on past h1 into rank 8 from the a side: a rook on c1
+        // checks a king on a8, hemmed in by its own pawns; its one way out,
+        // across the join to h2, is covered by the white king on g3
+        let mut b = Board::empty();
+        b.put(sq("a8"), Kind::King, Colour::Black);
+        b.put(sq("a7"), Kind::Pawn, Colour::Black);
+        b.put(sq("b7"), Kind::Pawn, Colour::Black);
+        b.put(sq("b8"), Kind::Pawn, Colour::Black);
+        b.put(sq("g3"), Kind::King, Colour::White);
+        b.put(sq("c1"), Kind::Rook, Colour::White);
+        b.turn = Colour::Black;
+        assert!(b.in_check(Colour::Black));
+        assert_eq!(b.status(&[]), Status::Mate(Colour::White));
+        // without the king on g3, the black king walks across to h2
+        b.squares[sq("g3")] = None;
+        b.put(sq("e3"), Kind::King, Colour::White);
+        let ways: Vec<String> = b.legal_moves().iter().map(|&m| b.notation(m)).collect();
+        assert_eq!(ways, ["Kh2"]);
+    }
+
+    #[test]
+    fn draws() {
+        let mut b = Board::empty();
+        b.put(sq("a1"), Kind::King, Colour::White);
+        b.put(sq("d5"), Kind::King, Colour::Black);
+        assert_eq!(b.status(&[]), Status::Bare);
+        let k = b.key();
+        assert_eq!(b.status(&[k, k]), Status::Repetition);
     }
 
     #[test]

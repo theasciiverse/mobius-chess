@@ -51,11 +51,27 @@ moved may step two, including the b- and g-pawns from rank 3.
 
 Searches: `cargo test --release setup_search_4 -- --ignored --nocapture`.
 
+## Other versions (checked 2026-11-03)
+
+A few browser versions exist, all 2026, all tiny: Artur73737's Möbius
+Strip Chess (TypeScript, Three.js, a bot; no licence) twists the other
+axis: ranks loop (past rank 8 back to rank 1, files mirrored), the a- and
+h-files are hard edges, Black's pawns stand on rank 8 behind Black's
+pieces, right across the seam from White's back rank; its "balanced"
+setup swaps knights and rooks. A different game from Zeng's and ours,
+where the armies face each other as usual and the loop runs sideways.
+Shuvam-Banerji-Seal's Abyssal Fold (HTML, no licence) not looked into.
+Others under the name are different games (noweh's lemniscate board,
+VeldtCocktail's "phasing" pieces, a Möbius janggi). No terminal version.
+
+## Licence
+
+MIT (David, 2026-11-03: "MIT style!").
+
 ## Plan for the game
 
 - Rules: done (moves across the join, check, mate, promotion, en
-  passant); still to add: stalemate, fifty moves, repetition and bare
-  kings as draws
+  passant, stalemate, fifty moves, threefold repetition, bare kings)
 - A computer player (alpha-beta, material and mobility)
 - The 3D view: the board as the strip (orhun's parametrisation), pieces as
   simple solids with distinct silhouettes, drawn by Ratty's Cube's

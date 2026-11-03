@@ -2,5 +2,13 @@
 name = "mobius-chess"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
+description = "Möbius Chess: chess on a Möbius strip, in 3D in the terminal. Rust + Ratatui"
 
 [dependencies]
+ratatui = "0.30"
+log = "0.4"
+env_logger = "0.11"
+
+[profile.release]
+debug = 1
