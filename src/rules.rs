@@ -197,6 +197,7 @@ impl Board {
     /// A start position: White's back rank `back` (a to h) on rank 1 and its
     /// pawns on rank 2; Black the same, mirrored onto ranks 8 and 7 by
     /// `mirror` (a board symmetry: square to square).
+    #[cfg(test)]
     pub fn setup(back: [Kind; 8], mirror: fn(usize) -> usize) -> Board {
         let mut b = Board::empty();
         for f in 0..8 {

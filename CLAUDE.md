@@ -1,4 +1,4 @@
-# Möbius chess (working name)
+# Möbius Chess
 
 Chess on a Möbius strip, in 3D in the terminal, for the Asciiverse catalog.
 Rust + Ratatui. Started 2026-11-03 (David: "could we make that happen?"),
@@ -73,7 +73,33 @@ VeldtCocktail's "phasing" pieces, a Möbius janggi). No terminal version.
 
 MIT (David, 2026-11-03: "MIT style!").
 
-## Plan for the game
+## Status (0.1.0, 2026-11-03): playable
+
+| File | What |
+|---|---|
+| `src/rules.rs` | the board and its join, moves, check, mate, promotion, en passant, draws (stalemate, fifty moves, threefold, bare kings), notation, the start; the start-position searches (ignored tests) |
+| `src/ai.rs` | alpha-beta with iterative deepening and a capture search; values: material (bishop 340, it changes colour), pieces nearer the middle ranks (the loop has no middle files), pawns by progress toward the edge they now head for; Easy (depth 2, noise), Normal (depth 4, 1.2 s), Hard (depth 8, 3.5 s); `start_trials`, `ai_report` |
+| `src/raster.rs` | Ratty's Cube's rasteriser, copied whole |
+| `src/scene.rs` | the strip ((R + w cos t/2) cos t, w sin t/2, (R + w cos t/2) sin t), 4 slices per square, drawn two-sided; pieces turned on a lathe (7 sides), a box head for knights, on both faces of the band (a square is both sides of the paper) |
+| `src/app.rs` | modes (play White, play Black, two players, watch), the computer in a thread, selection, promotion choice, take back, cursor, auto-spin after 4 s idle |
+| `src/ui.rs` | the strip from 90x24 with the panel beside it, else the panel alone: the flat board (3 columns a square, the side playing at the bottom) with what lies across the join at each rank's ends, whose turn, the moves, menu, help |
+
+- The squares on the strip are about 3.8 times longer round the loop than
+  across (an 8x8 band as wide as it is long cannot be made without folding
+  into itself); the flat board is the exact picture.
+- Checked 2026-11-03 in castrec at 110x32 and 160x45: watch mode plays,
+  e2-e4 by cursor and Enter, a click on the strip picks its square, take
+  back, menu, help. 14 tests.
+
+## Next
+
+- A preview cast, release workflow (copy Ratty's Cube's), catalog entry
+- Sound (piece down, check, mate)
+- Show the last move's path across the join on both boards
+- Hints of legal moves when a piece is picked up are there; consider move
+  animation along the strip
+
+## Plan for the game (as started)
 
 - Rules: done (moves across the join, check, mate, promotion, en
   passant, stalemate, fifty moves, threefold repetition, bare kings)
