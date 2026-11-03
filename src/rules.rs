@@ -211,26 +211,29 @@ impl Board {
     /// The start position. The usual one does not work on the strip: both
     /// back ranks lie end to end on its one edge, so a1 stands beside h8 and
     /// the rook there takes at once, and knights reach pawns across the
-    /// join. This one was found by searching every arrangement for those
-    /// where neither side can take anything on the first move and every pawn
-    /// is guarded, then picking the most natural (src/rules.rs, setups4):
+    /// join. This one was found by searching every arrangement (src/rules.rs,
+    /// setups4) for those where neither side can take anything or give check
+    /// on the first move and every pawn is guarded, ranking them by how
+    /// natural they look, and trying the best in the engine (src/ai.rs,
+    /// start_trials: White's best four moves deep is worth nothing):
     ///
     /// ```text
-    /// 3  . P . . . . P .
-    /// 2  P . P P P P . P
-    /// 1  N B R Q K R B N
+    /// 3  P . . . . . . P
+    /// 2  . P P P P P P .
+    /// 1  B N R Q K R N B
     /// ```
     ///
-    /// rooks on the bishops' squares, knights in the corners (on the join,
-    /// where a knight attacks nothing), bishops behind the b- and g-pawns,
-    /// which start a step up. Black mirrors it, queen facing queen. With the
-    /// rooks off the corners there is no castling.
+    /// bishops in the corners (on the join), knights beside them, rooks on
+    /// the bishops' usual squares, the a- and h-pawns a step up. Black
+    /// mirrors it, queen facing queen. With the rooks off the corners there
+    /// is no castling. (A first choice, with knights in the corners, let
+    /// White mate on move one: Ng7#, a knight jumping across the join.)
     pub fn start() -> Board {
         use Kind::*;
         let mut b = Board::empty();
-        let back = [Knight, Bishop, Rook, Queen, King, Rook, Bishop, Knight];
+        let back = [Bishop, Knight, Rook, Queen, King, Rook, Knight, Bishop];
         for f in 0..8i8 {
-            let pawn_rank = if f == 1 || f == 6 { 2 } else { 1 };
+            let pawn_rank = if f == 0 || f == 7 { 2 } else { 1 };
             b.put(square(f, 0), back[f as usize], Colour::White);
             b.put(square(f, 7), back[f as usize], Colour::Black);
             b.put(square(f, pawn_rank), Pawn, Colour::White);
@@ -617,6 +620,17 @@ mod tests {
             let caps: Vec<String> = x.legal_moves().iter().filter(|m| x.at(m.to).is_some()).map(|&m| x.notation(m)).collect();
             assert!(caps.is_empty(), "{c:?} can take: {caps:?}");
             assert!(!x.in_check(c));
+            let checks: Vec<String> = x
+                .legal_moves()
+                .iter()
+                .filter(|&&m| {
+                    let mut y = x.clone();
+                    y.apply(m);
+                    y.in_check(c.other())
+                })
+                .map(|&m| x.notation(m))
+                .collect();
+            assert!(checks.is_empty(), "{c:?} can check: {checks:?}");
         }
         for s in 0..64 {
             if let Some(p) = b.at(s)
@@ -871,6 +885,20 @@ mod setups4 {
         (att, occ, pawns)
     }
 
+    /// Neither side can give check with its first move (so no mate in one:
+    /// the first start found had Ng7#, a knight jumping across the join).
+    pub fn no_checks(b: &Board) -> bool {
+        [Colour::White, Colour::Black].iter().all(|&c| {
+            let mut x = b.clone();
+            x.turn = c;
+            x.legal_moves().iter().all(|&m| {
+                let mut y = x.clone();
+                y.apply(m);
+                !y.in_check(c.other())
+            })
+        })
+    }
+
     pub fn fair(b: &Board) -> bool {
         let (att, occ, pawns) = bits(b);
         att[0] & occ[1] == 0 && att[1] & occ[0] == 0 && pawns[0] & !att[0] == 0 && pawns[1] & !att[1] == 0
@@ -927,7 +955,7 @@ mod setups4 {
                             b.put(s, *k, Colour::White);
                             b.put(mirror(s), *k, Colour::Black);
                         }
-                        if fair(&b) {
+                        if fair(&b) && no_checks(&b) {
                             found.push((up, used.clone(), a.clone()));
                         }
                     }

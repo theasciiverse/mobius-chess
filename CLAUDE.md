@@ -33,23 +33,28 @@ knights reach pawns across the join (4 captures for each side). Searching
 all 5,040 back-rank arrangements showed no fair start exists with the
 usual formation at all: whatever stands on a1 attacks something of
 Black's across the join. Allowing pawns a step up (one pawn per file, on
-rank 2 or 3, pieces on rank 1 and on freed rank-2 squares) gave 6,396 fair
-starts (neither side can take anything on move one, every pawn guarded),
-ranked by symmetry and naturalness. Chosen:
+rank 2 or 3, pieces on rank 1 and on freed rank-2 squares) and requiring
+that neither side can take anything or give check on move one and every
+pawn is guarded left 4,582 starts, ranked by symmetry and naturalness;
+the best were tried in the engine (`start_trials`: White's best four
+moves deep, and self-play). Chosen, White's best worth +0:
 
 ```
-3  . P . . . . P .
-2  P . P P P P . P
-1  N B R Q K R B N
+3  P . . . . . . P
+2  . P P P P P P .
+1  B N R Q K R N B
 ```
 
-Black mirrored (queen facing queen). This matches Zeng's own words for
-his fix ("rooks move to the bishops' usual squares", knights and bishops
-staggered, every pawn guarded), though his page shows his only as a
-picture. No castling (rooks are not in the corners). A pawn that has not
-moved may step two, including the b- and g-pawns from rank 3.
+Black mirrored (queen facing queen). Bishops in the corners, on the join.
+The first choice (`NBRQKRBN`, b- and g-pawns up, close to Zeng's words
+for his fix) failed in the engine: Ng7# on move one, a knight jumping
+across the join into the square Black's g-pawn had left; the search then
+gained the no-checks rule. No castling (rooks are not in the corners). A
+pawn that has not moved may step two, including the a- and h-pawns from
+rank 3.
 
-Searches: `cargo test --release setup_search_4 -- --ignored --nocapture`.
+Searches: `cargo test --release setup_search_4 -- --ignored --nocapture`,
+`cargo test --release start_trials -- --ignored --nocapture`.
 
 ## Other versions (checked 2026-11-03)
 
