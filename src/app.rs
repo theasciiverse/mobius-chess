@@ -5,6 +5,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 use crate::ai::{self, Strength};
+use crate::audio::{Audio, Sound};
 use crate::raster::Canvas;
 use crate::rng::Rng;
 use crate::rules::{Board, Colour, Kind, Move, Status, file, rank};
@@ -77,12 +78,15 @@ pub struct App {
     pub help: bool,
     pub quit: bool,
     pub note: Option<(String, Instant)>,
+    pub audio: Audio,
+    /// the shortest pause between frames while something moves
+    pub frame: Duration,
 }
 
 pub const MENU: [&str; 7] = ["Play White", "Play Black", "Two players", "Watch", "Strength", "Back to the game", "Quit"];
 
 impl App {
-    pub fn new(mode: Mode, strength: Strength, seed: u64) -> App {
+    pub fn new(mode: Mode, strength: Strength, seed: u64, audio: Audio) -> App {
         App {
             board: Board::start(),
             played: Vec::new(),
@@ -107,7 +111,15 @@ impl App {
             help: false,
             quit: false,
             note: None,
+            audio,
+            frame: Duration::from_millis(33),
         }
+    }
+
+    pub fn toggle_sound(&mut self) {
+        self.audio.muted = !self.audio.muted;
+        log::info!("sound {}", if self.audio.muted { "off" } else { "on" });
+        self.audio.play(Sound::Toggle);
     }
 
     pub fn say(&mut self, s: &str) {
@@ -149,11 +161,20 @@ impl App {
         let text = self.board.notation(m);
         log::info!("{:?} plays {text}", self.board.turn);
         let before = self.board.clone();
+        let capture = self.board.at(m.to).is_some() || m.takes.is_some();
         self.board.apply(m);
         self.played.push(Played { before, m, text });
         self.selected = None;
         self.promoting = None;
         self.status = self.board.status(&self.keys());
+        let sound = match self.status {
+            Status::Mate(winner) => Sound::Mate(self.mode.human(winner) || self.mode == Mode::Watch),
+            Status::Playing if self.board.in_check(self.board.turn) => Sound::Check,
+            Status::Playing if capture => Sound::Capture,
+            Status::Playing => Sound::Move,
+            _ => Sound::Draw,
+        };
+        self.audio.play(sound);
         if self.status.over() {
             log::info!("game over: {}", self.status.describe());
         }
@@ -209,6 +230,7 @@ impl App {
         if mine {
             if self.board.legal_moves().iter().any(|m| m.from == sq) {
                 self.selected = Some(sq);
+                self.audio.play(Sound::Pick);
             } else {
                 self.say("That piece has no move");
             }
@@ -303,7 +325,7 @@ impl App {
     }
 
     pub fn idle_for(&self) -> Duration {
-        if self.thinking.is_some() || self.spin || self.drag.is_some() { Duration::from_millis(33) } else { Duration::from_millis(250) }
+        if self.thinking.is_some() || self.spin || self.drag.is_some() { self.frame } else { Duration::from_millis(250) }
     }
 
     pub fn snapshot(&self) -> String {

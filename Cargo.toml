@@ -1,12 +1,13 @@
 [package]
 name = "mobius-chess"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT"
 description = "Möbius Chess: chess on a Möbius strip, in 3D in the terminal. Rust + Ratatui"
 
 [dependencies]
 ratatui = "0.30"
+rodio = { version = "0.22", default-features = false, features = ["playback"] }
 log = "0.4"
 env_logger = "0.11"
 

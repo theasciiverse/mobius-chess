@@ -1,5 +1,6 @@
 mod ai;
 mod app;
+mod audio;
 mod raster;
 mod rng;
 mod rules;
@@ -30,13 +31,16 @@ other way. No castling.
 
 Click a piece and then where it goes, on the strip or the flat board, or
 move the cursor with the arrows and press Enter. u takes back a move, Esc
-opens the menu, ? shows help, q quits. Drag the strip to turn it.
+opens the menu, ? shows help, m turns the sound off or on, q quits. Drag
+the strip to turn it.
 
   --black    play Black (default: White, against the computer)
   --two      two players at one keyboard
   --watch    the computer against itself
   --easy, --hard   the computer's strength (default: normal)
   --seed N   fixed random seed
+  --mute     start with the sound off
+  --fps N    frames a second while the strip turns (default 30)
 
 Logging: RUST_LOG=mobius_chess=debug mobius-chess 2>mobius-chess.log
 ";
@@ -73,8 +77,12 @@ fn main() -> io::Result<()> {
     } else {
         Strength::Normal
     };
-    let mut app = App::new(mode, strength, seed);
-    log::info!("start version {} mode {mode:?} strength {} seed {seed}", env!("CARGO_PKG_VERSION"), strength.name());
+    // open audio before the alternate screen, so any ALSA chatter lands above it
+    let audio = audio::Audio::new(has("--mute"));
+    let mut app = App::new(mode, strength, seed, audio);
+    let fps: f32 = after("--fps").and_then(|v| v.parse().ok()).unwrap_or(30.0f32).clamp(5.0, 60.0);
+    app.frame = Duration::from_secs_f32(1.0 / fps);
+    log::info!("start version {} mode {mode:?} strength {} seed {seed} audio {}", env!("CARGO_PKG_VERSION"), strength.name(), app.audio.available());
 
     let mut terminal = ratatui::init();
     let kitty = supports_keyboard_enhancement().unwrap_or(false);
@@ -210,6 +218,7 @@ fn key(app: &mut App, k: KeyEvent) {
         KeyCode::Char('?') | KeyCode::F(1) => app.help = true,
         KeyCode::Char('u') | KeyCode::Backspace => app.undo(),
         KeyCode::Char('s') => app.spin = !app.spin,
+        KeyCode::Char('m') => app.toggle_sound(),
         KeyCode::Char('0') | KeyCode::Home => app.cam = scene::Camera::HOME,
         KeyCode::Char('+' | '=') => app.cam.zoom = (app.cam.zoom * 1.1).min(3.0),
         KeyCode::Char('-' | '_') => app.cam.zoom = (app.cam.zoom / 1.1).max(0.5),

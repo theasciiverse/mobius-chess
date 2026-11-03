@@ -73,7 +73,7 @@ VeldtCocktail's "phasing" pieces, a Möbius janggi). No terminal version.
 
 MIT (David, 2026-11-03: "MIT style!").
 
-## Status (0.1.0, 2026-11-03): playable
+## Status (0.2.0, 2026-11-03): playable, with sound
 
 | File | What |
 |---|---|
@@ -91,10 +91,25 @@ MIT (David, 2026-11-03: "MIT style!").
   e2-e4 by cursor and Enter, a click on the strip picks its square, take
   back, menu, help. 14 tests.
 
+## Release
+
+- Tags `vX.Y.Z`; `.github/workflows/release.yml` copied from Ratty's
+  Cube's (glibc Linux needing libasound2, macOS, Windows).
+- Preview `asciiverse/mobius-chess.cast` by `asciiverse/record-preview.sh`:
+  watch mode, seed 2, 40 s at 5 frames a second (`--fps`; the turning
+  strip repaints the whole view, 15 fps made 21 MB, this is 6.8 MB): both
+  sides raid across the join from move one, White mates on move 7; still
+  at 20 s, the mate. Copy it to `hub/site/casts/` after re-recording.
+- Sound (0.2.0): a click for a move, a thud for a capture, a tone for
+  check, fanfares for mate, a draw; `m` and `--mute`.
+
 ## Next
 
-- A preview cast, release workflow (copy Ratty's Cube's), catalog entry
-- Sound (piece down, check, mate)
+- The start is fair on move one (no captures, no checks, every pawn
+  guarded, engine +0) but sharp: knights reach the other side's rooks in
+  one move across the join (1. Nh7 attacks f8), so games are wild. A
+  stricter search (no first move that attacks a piece worth more than the
+  attacker, or an undefended one) could find a calmer start; David's call
 - Show the last move's path across the join on both boards
 - Hints of legal moves when a piece is picked up are there; consider move
   animation along the strip

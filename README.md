@@ -21,7 +21,7 @@ for one where neither side can take, or give check, on the first move.
 
 - Click a piece and then where it goes, on the strip or on the flat board,
   or move the cursor with the arrows and press Enter
-- **u**: take back; **Esc**: menu (play White or Black, two players, watch,
+- **u**: take back; **m**: sound; **Esc**: menu (play White or Black, two players, watch,
   the computer's strength); **?**: help; **q**: quit
 - Drag the strip to turn it; **s**: spin on or off; **+ -**: zoom
 

@@ -191,6 +191,7 @@ fn help(area: Rect, buf: &mut Buffer) {
         "",
         "u  take back     Esc  menu   q  quit",
         "drag the strip to turn it; s  spin on/off",
+        "m  sound on/off",
         "+ -  zoom        0  look home",
     ];
     let r = boxed(area, 48, lines.len() as u16 + 2, buf);
