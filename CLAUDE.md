@@ -26,35 +26,45 @@ with tests from Zeng's examples:
   "ring" (ranks k and 9-k) meets the opponent's at the join
 - No corners
 
-## The start position (decided by search, 2026-11-03)
+## The start position (decided by search, 2026-11-03, made calmer the same day)
 
 The usual start does not work: a1 beside h8 means Rxh8 on move one, and
 knights reach pawns across the join (4 captures for each side). Searching
 all 5,040 back-rank arrangements showed no fair start exists with the
 usual formation at all: whatever stands on a1 attacks something of
-Black's across the join. Allowing pawns a step up (one pawn per file, on
-rank 2 or 3, pieces on rank 1 and on freed rank-2 squares) and requiring
-that neither side can take anything or give check on move one and every
-pawn is guarded left 4,582 starts, ranked by symmetry and naturalness;
-the best were tried in the engine (`start_trials`: White's best four
-moves deep, and self-play). Chosen, White's best worth +0:
+Black's across the join. The search (`setups4`) allows pawns a step up
+(one pawn per file, on rank 2 or 3, pieces on rank 1 and on freed rank-2
+squares) and requires that neither side can take, give check, or (with
+CALM set) make a real threat with its first move (attack a piece worth
+more than the attacker, or an undefended one), and every pawn is guarded:
+2,888 starts, ranked by symmetry and naturalness, the best tried in the
+engine (`start_trials`, Normal self-play). Chosen (David asked for a
+calmer start than the one before):
 
 ```
-3  P . . . . . . P
-2  . P P P P P P .
-1  B N R Q K R N B
+3  . . P . . P . .
+2  P P R P P R P P
+1  . B N Q K N B .
 ```
 
-Black mirrored (queen facing queen). Bishops in the corners, on the join.
-The first choice (`NBRQKRBN`, b- and g-pawns up, close to Zeng's words
-for his fix) failed in the engine: Ng7# on move one, a knight jumping
-across the join into the square Black's g-pawn had left; the search then
-gained the no-checks rule. No castling (rooks are not in the corners). A
-pawn that has not moved may step two, including the a- and h-pawns from
-rank 3.
+The usual back rank without its rooks; they stand in the pawn line on c2
+and f2, behind the c- and f-pawns, and come out once those move. The
+corners, on the join, stay empty. Black mirrored (queen facing queen).
+Engine: White's best four moves deep +0; in twelve Normal self-play games
+the first big loss of material came at half-move 16 on average (the
+start before: about 5), no mate before half-move 32, White 3 wins, Black
+2, one draw, six still going at 60.
 
-Searches: `cargo test --release setup_search_4 -- --ignored --nocapture`,
-`cargo test --release start_trials -- --ignored --nocapture`.
+History: first `NBRQKRBN` (b- and g-pawns up) allowed Ng7# on move one;
+then `BNRQKRNB` (a- and h-pawns up) was fair but sharp, 1. Nh7 hitting a
+rook across the join, games over in 17 to 31 half-moves.
+
+No castling. A pawn that has not moved may step two, including the c- and
+f-pawns from rank 3.
+
+Searches: `CALM=1 cargo test --release setup_search_4 -- --ignored --nocapture`,
+`TRIAL_NORMAL=1 cargo test --release start_trials -- --ignored --nocapture`
+(TRIAL_ONLY, TRIAL_SEED, TRIAL_GAMES to narrow it).
 
 ## Other versions (checked 2026-11-03)
 
@@ -73,7 +83,7 @@ VeldtCocktail's "phasing" pieces, a Möbius janggi). No terminal version.
 
 MIT (David, 2026-11-03: "MIT style!").
 
-## Status (0.2.0, 2026-11-03): playable, with sound
+## Status (0.3.0, 2026-11-03): playable, with sound and a calm start
 
 | File | What |
 |---|---|
@@ -97,19 +107,14 @@ MIT (David, 2026-11-03: "MIT style!").
   Cube's (glibc Linux needing libasound2, macOS, Windows).
 - Preview `asciiverse/mobius-chess.cast` by `asciiverse/record-preview.sh`:
   watch mode, seed 2, 40 s at 5 frames a second (`--fps`; the turning
-  strip repaints the whole view, 15 fps made 21 MB, this is 6.8 MB): both
-  sides raid across the join from move one, White mates on move 7; still
-  at 20 s, the mate. Copy it to `hub/site/casts/` after re-recording.
+  strip repaints the whole view, 15 fps made 21 MB, this is 6.9 MB): from
+  the calm start (0.3.0) a full game, the black king hunted up the board,
+  16. Rf5#; still at 38 s, the mate. Copy it to `hub/site/casts/` after re-recording.
 - Sound (0.2.0): a click for a move, a thud for a capture, a tone for
   check, fanfares for mate, a draw; `m` and `--mute`.
 
 ## Next
 
-- The start is fair on move one (no captures, no checks, every pawn
-  guarded, engine +0) but sharp: knights reach the other side's rooks in
-  one move across the join (1. Nh7 attacks f8), so games are wild. A
-  stricter search (no first move that attacks a piece worth more than the
-  attacker, or an undefended one) could find a calmer start; David's call
 - Show the last move's path across the join on both boards
 - Hints of legal moves when a piece is picked up are there; consider move
   animation along the strip

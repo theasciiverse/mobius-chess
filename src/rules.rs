@@ -212,31 +212,41 @@ impl Board {
     /// The start position. The usual one does not work on the strip: both
     /// back ranks lie end to end on its one edge, so a1 stands beside h8 and
     /// the rook there takes at once, and knights reach pawns across the
-    /// join. This one was found by searching every arrangement (src/rules.rs,
-    /// setups4) for those where neither side can take anything or give check
-    /// on the first move and every pawn is guarded, ranking them by how
-    /// natural they look, and trying the best in the engine (src/ai.rs,
-    /// start_trials: White's best four moves deep is worth nothing):
+    /// join. This one was found by searching every arrangement (setups4,
+    /// with CALM set) for those where neither side can take, give check or
+    /// make a real threat (attack a piece worth more than the attacker, or
+    /// an undefended one) with its first move, and every pawn is guarded,
+    /// then trying the most natural in the engine (src/ai.rs, start_trials:
+    /// White's best four moves deep is worth nothing, and in twelve games
+    /// at Normal the first big loss of material came at half-move 16 on
+    /// average, against 5 for the start before):
     ///
     /// ```text
-    /// 3  P . . . . . . P
-    /// 2  . P P P P P P .
-    /// 1  B N R Q K R N B
+    /// 3  . . P . . P . .
+    /// 2  P P R P P R P P
+    /// 1  . B N Q K N B .
     /// ```
     ///
-    /// bishops in the corners (on the join), knights beside them, rooks on
-    /// the bishops' usual squares, the a- and h-pawns a step up. Black
-    /// mirrors it, queen facing queen. With the rooks off the corners there
-    /// is no castling. (A first choice, with knights in the corners, let
-    /// White mate on move one: Ng7#, a knight jumping across the join.)
+    /// the usual back rank without its rooks, which stand in the pawn line
+    /// behind the c- and f-pawns and come out once those move; the corners,
+    /// on the join, empty. Black mirrors it, queen facing queen. No castling.
+    /// (Before: bishops in the corners, `BNRQKRNB` with the a- and h-pawns
+    /// up, fair but sharp, 1. Nh7 hitting a rook; before that, knights in
+    /// the corners, which allowed Ng7# on move one.)
     pub fn start() -> Board {
         use Kind::*;
         let mut b = Board::empty();
-        let back = [Bishop, Knight, Rook, Queen, King, Rook, Knight, Bishop];
+        let back = [None, Some(Bishop), Some(Knight), Some(Queen), Some(King), Some(Knight), Some(Bishop), None];
         for f in 0..8i8 {
-            let pawn_rank = if f == 0 || f == 7 { 2 } else { 1 };
-            b.put(square(f, 0), back[f as usize], Colour::White);
-            b.put(square(f, 7), back[f as usize], Colour::Black);
+            if let Some(k) = back[f as usize] {
+                b.put(square(f, 0), k, Colour::White);
+                b.put(square(f, 7), k, Colour::Black);
+            }
+            if f == 2 || f == 5 {
+                b.put(square(f, 1), Rook, Colour::White);
+                b.put(square(f, 6), Rook, Colour::Black);
+            }
+            let pawn_rank = if f == 2 || f == 5 { 2 } else { 1 };
             b.put(square(f, pawn_rank), Pawn, Colour::White);
             b.put(square(f, 7 - pawn_rank), Pawn, Colour::Black);
         }
@@ -643,8 +653,10 @@ mod tests {
                 assert!(x.attacked(s, p.colour), "the pawn on {} is guarded", name(s));
             }
         }
-        // White has 20-odd first moves, as in ordinary chess
-        assert!(b.legal_moves().len() >= 18, "{}", b.legal_moves().len());
+        // and no first move makes a real threat
+        assert!(super::setups4::calm(&b));
+        // a fair number of first moves
+        assert!(b.legal_moves().len() >= 14, "{}", b.legal_moves().len());
     }
 
     #[test]
@@ -900,6 +912,47 @@ mod setups4 {
         })
     }
 
+    /// No first move of either side makes a real threat: afterwards nothing
+    /// of the mover's attacks an enemy piece worth more than the attacker,
+    /// or one left undefended (the first fair start let 1. Nh7 hit a rook
+    /// across the join).
+    pub fn calm(b: &Board) -> bool {
+        let worth = |k: Kind| match k {
+            Pawn => 1,
+            Knight | Bishop => 3,
+            Rook => 5,
+            Queen => 9,
+            King => 100,
+        };
+        [Colour::White, Colour::Black].iter().all(|&c| {
+            let mut x = b.clone();
+            x.turn = c;
+            x.legal_moves().iter().all(|&m| {
+                let mut y = x.clone();
+                y.apply(m);
+                for s in 0..64 {
+                    let Some(attacker) = y.at(s) else { continue };
+                    if attacker.colour != c {
+                        continue;
+                    }
+                    let mut bad = false;
+                    y.attacks(s, |t| {
+                        if let Some(v) = y.at(t)
+                            && v.colour != c
+                            && (worth(v.kind) > worth(attacker.kind) || !y.attacked(t, c.other()))
+                        {
+                            bad = true;
+                        }
+                    });
+                    if bad {
+                        return false;
+                    }
+                }
+                true
+            })
+        })
+    }
+
     pub fn fair(b: &Board) -> bool {
         let (att, occ, pawns) = bits(b);
         att[0] & occ[1] == 0 && att[1] & occ[0] == 0 && pawns[0] & !att[0] == 0 && pawns[1] & !att[1] == 0
@@ -956,7 +1009,7 @@ mod setups4 {
                             b.put(s, *k, Colour::White);
                             b.put(mirror(s), *k, Colour::Black);
                         }
-                        if fair(&b) && no_checks(&b) {
+                        if fair(&b) && no_checks(&b) && (std::env::var_os("CALM").is_none() || calm(&b)) {
                             found.push((up, used.clone(), a.clone()));
                         }
                     }

@@ -330,13 +330,16 @@ mod start_trials {
     #[test]
     #[ignore]
     fn start_trials() {
-        let candidates = [
-            ("A", ["BNRQKRNB", ".PPPPPP.", "P......P"]),
-            ("B", ["BRNQKNRB", ".PPPPPP.", "P......P"]),
-            ("C", [".BRQKRB.", "PNPPPPNP", ".P....P."]),
-            ("D", [".BNQKNB.", "PRPPPPRP", ".P....P."]),
-            ("old", ["NBRQKRBN", "P.PPPP.P", ".P....P."]),
+        let all = [
+            ("now", ["BNRQKRNB", ".PPPPPP.", "P......P"]),
+            ("C1", [".BNQKNB.", "PPRPPRPP", "..P..P.."]),
+            ("C2", [".BNQKNB.", "PRPPPPRP", ".P....P."]),
+            ("C3", [".BRQKRB.", "PNPPPPNP", ".P....P."]),
         ];
+        let only = std::env::var("TRIAL_ONLY").unwrap_or_default();
+        let candidates: Vec<_> = all.into_iter().filter(|(n, _)| only.is_empty() || only.split(',').any(|o| o == *n)).collect();
+        let (first_seed, games): (u64, u64) = (std::env::var("TRIAL_SEED").ok().and_then(|v| v.parse().ok()).unwrap_or(0), std::env::var("TRIAL_GAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(4));
+        let strength = if std::env::var_os("TRIAL_NORMAL").is_some() { Strength::Normal } else { Strength::Easy };
         for (name, rows) in candidates {
             let b = from_rows(rows);
             // a deep look from the start: how good is White's best?
@@ -352,14 +355,14 @@ mod start_trials {
             }
             // and four games at Normal against itself, 40 plies each
             let mut results = Vec::new();
-            for seed in 0..4 {
+            for seed in first_seed..first_seed + games {
                 let mut g = b.clone();
                 let mut rng = Rng::new(seed + 1);
                 let mut seen = Vec::new();
                 let mut plies = 0;
                 let mut first_big_swing = None;
-                while plies < 40 && !g.status(&seen).over() {
-                    let m = choose(&g, Strength::Easy, &mut rng).unwrap();
+                while plies < 60 && !g.status(&seen).over() {
+                    let m = choose(&g, strength, &mut rng).unwrap();
                     seen.push(g.key());
                     g.apply(m);
                     plies += 1;

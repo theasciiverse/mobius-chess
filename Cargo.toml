@@ -1,6 +1,6 @@
 [package]
 name = "mobius-chess"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "MIT"
 description = "Möbius Chess: chess on a Möbius strip, in 3D in the terminal. Rust + Ratatui"

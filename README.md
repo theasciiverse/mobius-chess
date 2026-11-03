@@ -9,12 +9,13 @@ that takes across it walks back the other way and promotes on its own
 first rank. The strip has one edge, and both back ranks lie on it end to
 end, so the usual start would let the rooks take each other on move one;
 this game starts from a position found by searching every arrangement
-for one where neither side can take, or give check, on the first move.
+for one where neither side can take, give check or make a threat on the
+first move.
 
 ```
-3  P . . . . . . P
-2  . P P P P P P .
-1  B N R Q K R N B
+3  . . P . . P . .
+2  P P R P P R P P
+1  . B N Q K N B .
 ```
 
 ## Playing
